@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Project 7: every experiment teaches the next one</title>
+<meta name="description" content="Project 7 is an early-stage, student-founded team building a learning loop for wet labs: predict, guide, analyse, train, repeat.">
+<style>
+  @font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;font-display:swap;src:url("assets/fonts/barlow-condensed-600-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  @font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url("assets/fonts/barlow-condensed-700-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  @font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:800;font-display:swap;src:url("assets/fonts/barlow-condensed-800-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  @font-face{font-family:"Funnel Sans";font-style:normal;font-weight:300 800;font-display:swap;
+    src:url("assets/fonts/funnel-sans-latin.woff2") format("woff2");
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  @font-face{font-family:"Funnel Sans";font-style:normal;font-weight:300 800;font-display:swap;
+    src:url("assets/fonts/funnel-sans-latin-ext.woff2") format("woff2");
+    unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+  :root{
+    --paper:#f1f7f5; --ink:#0a1f1d; --mute:#4a615d; --rule:#cfe0db;
+    --teal:#0b7a6b; --orange:#cc3b07; --mark:#fbe3a0;
+    --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+    --body:"Funnel Sans","Helvetica Neue",Arial,sans-serif;
+    --rail:clamp(120px,15vw,250px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scrollbar-color:var(--teal) var(--paper)}
+  body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  ::selection{background:var(--teal);color:var(--paper)}
+  a{color:var(--teal);text-underline-offset:.22em;text-decoration-thickness:1px}
+  :focus-visible{outline:2px solid var(--orange);outline-offset:3px;border-radius:3px}
+  h1,h2,h3{font-family:var(--display);text-transform:uppercase;text-wrap:balance}
+  p,li{text-wrap:pretty}
+
+  /* the helix is a real lit 3D model on one fixed canvas: huge in the hero, then it slides into a spine down the right edge */
+  #gl{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 7%,#000 93%,transparent 100%);
+            mask-image:linear-gradient(to bottom,transparent 0,#000 7%,#000 93%,transparent 100%)}
+  main{position:relative;z-index:1}
+  .col{max-width:1240px;margin:0 auto;padding:0 clamp(22px,4vw,56px)}
+  .narrow{padding-right:calc(var(--rail) + 8px)}
+
+  .bar{display:flex;justify-content:flex-start;align-items:baseline;gap:20px;padding-top:26px;padding-bottom:10px}
+  .mark{font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:.01em;text-transform:uppercase;line-height:1}
+  .mark span{color:var(--orange)}
+  .bar small{font-size:15px;color:var(--mute);padding-right:var(--rail)}
+
+  /* hero: Biotic-scale type, Kidemis-weight face */
+  .hero{min-height:calc(100vh - 64px);display:flex;align-items:center;padding-bottom:7vh;position:relative}
+  .hero h1{font-weight:800;font-size:clamp(84px,16vw,262px);line-height:.8;letter-spacing:-.012em;white-space:nowrap}
+  .hero h1 b{color:var(--orange);font-weight:800}
+  .hero .tag{margin-top:34px;max-width:15ch;font-family:var(--display);text-transform:uppercase;font-weight:800;font-size:clamp(36px,4.6vw,72px);line-height:.92;color:var(--ink)}
+  .hero .tag b{color:var(--teal);font-weight:800}
+  .hero .sub{margin-top:26px;max-width:38ch;font-size:clamp(19px,1.7vw,22px);line-height:1.45;color:#1d3532}
+  .hero .go{margin-top:26px;display:inline-flex;gap:14px;align-items:flex-end;text-decoration:none;color:var(--ink);font-family:var(--display);font-weight:700;font-size:24px;text-transform:uppercase;letter-spacing:.02em}
+  .hero .go svg{width:78px;height:auto;overflow:visible;margin-bottom:-10px;transition:transform .35s cubic-bezier(.16,1,.3,1)}
+  .hero .go:hover{color:var(--orange)} .hero .go:hover svg{transform:translateY(4px)}
+
+  section{padding:120px 0 30px}
+  h2{font-weight:800;font-size:clamp(48px,7vw,104px);line-height:.88;letter-spacing:0;max-width:11ch}
+  h2 em{font-style:normal;color:var(--orange)}
+
+  /* wheel */
+  .wheel{margin-top:30px}
+  #loop{width:100%;height:auto;display:block;overflow:visible}
+  #loop text{font-family:var(--body)}
+  #loop .wt{font-family:var(--display);font-weight:800;font-size:31px;text-transform:uppercase;fill:var(--ink);letter-spacing:.01em}
+  #loop .ws{font-size:15px;fill:var(--mute)}
+  #loop .wc{font-family:var(--display);font-weight:800;font-size:35px;text-transform:uppercase;fill:var(--ink);letter-spacing:.005em}
+  #loop .tr{font-size:13.5px;fill:var(--teal);font-weight:650}
+  #loop .seg{transition:opacity .6s ease}
+  .legend{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:24px;padding-top:18px;border-top:1px solid var(--rule);font-size:16px;color:#1d3532}
+  .legend span{display:inline-flex;align-items:center;gap:9px}
+  .legend i{width:14px;height:14px;border-radius:50%;display:inline-block}
+
+  /* before / during / after */
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:40px}
+  .two article{border-top:2px solid var(--ink);padding-top:20px}
+  .two h3{font-weight:800;font-size:48px;line-height:.92}
+  .two .lead{min-height:2.7em;font-size:20px;line-height:1.35;color:var(--ink);margin-top:14px;font-weight:500}
+  .two p{font-size:17px;line-height:1.5;color:#1d3532;margin-top:16px}
+  .flow{list-style:none;margin-top:20px;counter-reset:f}
+  .flow li{counter-increment:f;display:grid;grid-template-columns:34px 1fr;column-gap:12px;padding:13px 0;border-top:1px solid var(--rule);position:relative}
+  .flow li::before{content:counter(f);grid-row:1/3;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;font:800 16px/28px "Barlow Condensed",sans-serif;text-align:center}
+  .flow b{font:700 24px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.01em}
+  .flow span{font-size:16px;color:var(--mute);margin-top:4px}
+  @media (max-width:900px){.two .lead{min-height:0}.two{grid-template-columns:1fr;gap:40px}.two h3{font-size:40px}}
+  .phases{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:46px}
+  .phases article{border-top:2px solid var(--ink);padding-top:20px;position:relative}
+  .phases article::before{content:"";position:absolute;left:0;top:-8px;width:14px;height:14px;border-radius:50%;background:var(--orange)}
+  .phases h3{font-weight:800;font-size:56px;line-height:.9}
+  .phases ul{list-style:none;margin-top:14px}
+  .phases li{padding:10px 0;border-top:1px solid var(--rule);font-size:17.5px;color:#1d3532}
+  .phases li:first-child{border-top:0}
+  .again{margin-top:10px}
+  .again svg{width:100%;height:auto;display:block;overflow:visible}
+  .again text{font-family:var(--body);font-size:15px;fill:var(--mute)}
+
+  /* scope / team */
+  .scope{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:40px}
+  .scope h3{font-weight:800;font-size:36px;line-height:1;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+  .scope ul{list-style:none}
+  .scope li{padding:12px 0;border-bottom:1px solid var(--rule);font-size:17.5px;color:#1d3532}
+  .status{margin-top:34px;font-size:17px;color:#1d3532;max-width:64ch}
+  .team{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:32px;margin-top:40px}
+  .person{border-top:2px solid var(--ink);padding-top:16px}
+  .person h3{font-weight:800;font-size:34px;line-height:1}
+  .person p{font-size:16px;color:var(--mute);margin-top:6px}
+  .ph{background:var(--mark);color:#5a4300;padding:0 .25em;border-radius:2px} /* placeholder: replace before publishing */
+
+  footer{position:relative;z-index:2;margin-top:120px;background:var(--ink);color:var(--paper);padding:96px 0 104px}
+  footer .col{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap}
+  footer h2{max-width:9ch;color:var(--paper)}
+  footer p{color:#c4d8d3;font-size:16px}
+  footer ::selection{background:var(--orange);color:var(--paper)}
+
+  @media (max-width:900px){
+    :root{--rail:46px}
+    body{font-size:17px}
+    .phases,.scope{grid-template-columns:1fr}
+    section{padding:84px 0 20px}
+    .bar small{display:none}
+    .hero{padding-right:var(--rail)}
+    .hero h1{font-size:19vw}
+    .hero .tag{font-size:clamp(34px,10vw,56px)}
+    #loop .wt{font-size:34px}
+    #loop .wc{font-size:38px}
+    #loop .ws,#loop .tr{display:none}
+    .again text{font-size:28px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<canvas id="gl" aria-label="A glossy 3D DNA double helix that turns as the page scrolls" role="img"></canvas>
+
+<main>
+  <div class="col bar">
+    <small>Early stage &middot; student-founded &middot; not yet incorporated</small>
+  </div>
+
+  <div class="col">
+    <header class="hero">
+      <div>
+        <h1>Project <b>7</b></h1>
+        <p class="tag">Every experiment <b>teaches</b> the next.</p>
+        <p class="sub">A learning loop for wet labs. Predict what will happen, guide the protocol live, analyse the result, train on it. Then go again.</p>
+        <a class="go" href="#loop-section">See the loop
+          <svg viewBox="0 0 80 70" aria-hidden="true"><path d="M6 4C10 30 18 46 52 58" fill="none" stroke="#0a1f1d" stroke-width="2.6" stroke-linecap="round"/><path d="M38 58 54 59 47 44" fill="none" stroke="#0a1f1d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+    </header>
+  </div>
+
+  <div class="col">
+    <div class="narrow">
+      <section id="loop-section">
+        <h2>One loop. <em>It never stops.</em></h2>
+        <div class="wheel">
+          <svg id="loop" viewBox="0 0 820 640" role="img" aria-label="Wheel diagram: RL tasks, grader, world model, bench experiment, analysis and task creator in a loop. Analysis feeds training data back to the world model."></svg>
+          <div class="legend">
+            <span><i style="background:var(--orange)"></i>1 &nbsp;Sold first</span>
+            <span><i style="background:var(--teal)"></i>2 &nbsp;Next: world model + grader</span>
+            <span><i style="background:var(--ink)"></i>3 &nbsp;Closes the loop</span>
+            <span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>In the lab</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="what">
+        <h2>What we <em>build.</em></h2>
+        <div class="two">
+          <article>
+            <h3>RL environments</h3>
+            <p class="lead">A practice arena for AI, built from real lab work.</p>
+            <ol class="flow">
+              <li><b>A lab task</b><span>for example, plan a cell assay</span></li>
+              <li><b>The AI attempts it</b><span>step by step, inside the arena</span></li>
+              <li><b>A grader scores it</b><span>calibrated by human experts</span></li>
+            </ol>
+            <p>AI developers use them to train and test agents on biology. We sell these first.</p>
+          </article>
+          <article>
+            <h3>World models</h3>
+            <p class="lead">A model that learns how an experiment behaves.</p>
+            <ol class="flow">
+              <li><b>Before</b><span>predicts the outcome and what could happen</span></li>
+              <li><b>During</b><span>suggests what to do next, prepares the protocol live</span></li>
+              <li><b>After</b><span>compares prediction with result, then learns from it</span></li>
+            </ol>
+            <p>Each run adds data, so the next prediction is better. It also writes the next tasks, which closes the loop.</p>
+          </article>
+        </div>
+      </section>
+
+      <section>
+        <h2>Inside every experiment.</h2>
+        <div class="phases">
+          <article><h3>Before</h3><ul><li>Predict the outcome</li><li>What could happen</li></ul></article>
+          <article><h3>During</h3><ul><li>What to do next</li><li>Prepare the protocol, live</li></ul></article>
+          <article><h3>After</h3><ul><li>What was done, how it happened</li><li>Becomes training data</li></ul></article>
+        </div>
+        <div class="again">
+          <svg viewBox="0 0 800 92" role="img" aria-label="Arrow looping from After back to Before">
+            <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#0a1f1d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+            <path d="M770 6C770 66 30 66 30 12" fill="none" stroke="#0a1f1d" stroke-width="1.6" marker-end="url(#ah)"/>
+            <text x="400" y="84" text-anchor="middle">repeat, with a better model each time</text>
+          </svg>
+        </div>
+      </section>
+
+      <section>
+        <h2>Scope, <em>plainly.</em></h2>
+        <div class="scope">
+          <div>
+            <h3>What we do</h3>
+            <ul>
+              <li>Public cell-perturbation data</li>
+              <li>Assay results from partner wet labs</li>
+              <li>Benchmark tasks and graders for biology</li>
+            </ul>
+          </div>
+          <div>
+            <h3>What we do not</h3>
+            <ul>
+              <li>Pathogens, toxins, enhancement work</li>
+              <li>Hazardous-agent protocols</li>
+              <li>Patient decisions or patient data</li>
+            </ul>
+          </div>
+        </div>
+        <p class="status">Student-founded and not incorporated. No customers and no results yet. We currently have access to wet labs at other colleges, and we are looking for a bench advisor.</p>
+      </section>
+
+      <section>
+        <h2>Co&#8209;founders.</h2>
+                <div class="team">
+          <div class="person"><h3>Arnav Yadav</h3><p>Co-founder</p><p>Bioscience and Bioengineering<br>IIT Jodhpur</p></div>
+          <div class="person"><h3>Divya Savaliya</h3><p>Co-founder</p><p>Computer Science<br>IIT Jodhpur</p></div>
+          <div class="person"><h3>Karmanya Patil</h3><p>Co-founder</p><p>Engineering Physics<br>IIT Jodhpur</p></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="col">
+    <h2>Run a wet lab? Test us.</h2>
+    <p><a href="mailto:arnavyadav3008@gmail.com" style="font-size:20px">arnavyadav3008@gmail.com</a><br>Project 7 &middot; <span id="yr"></span><br>Helix drawn from the X-ray structure PDB 1BNA (Drew et al., 1981).</p>
+  </div>
+</footer>
+
+<script src="assets/three.min.js"></script>
+<script src="assets/dna.js"></script>
+<script>
+document.getElementById('yr').textContent = new Date().getFullYear();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TEAL='#0b7a6b', ORANGE='#cc3b07', INK='#0a1f1d', PAPER='#f1f7f5';
+
+/* ---------- the wheel: six chevron segments, a highlight travels round it ---------- */
+(function(){
+  const NS='http://www.w3.org/2000/svg', svg=document.getElementById('loop');
+  const cx=410, cy=326, r1=132, r2=232, rm=(r1+r2)/2, rad=d=>d*Math.PI/180;
+  const P=(r,a)=>[cx+r*Math.cos(rad(a)), cy+r*Math.sin(rad(a))];
+  const el=(n,a,p)=>{const e=document.createElementNS(NS,n); for(const k in a) e.setAttribute(k,a[k]); (p||svg).appendChild(e); return e;};
+  const icons={
+    tasks:'M7 4h10a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M9 9h6 M9 13h6 M9 17h3',
+    grader:'M12 3l7 3v5c0 4.6-3 7.6-7 9.5C8 18.6 5 15.6 5 11V6z M9 12l2 2 4-4.2',
+    world:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M3 12h18 M12 3c3.2 3 3.2 15 0 18 M12 3c-3.2 3-3.2 15 0 18',
+    bench:'M9.5 3h5 M10.5 3v6L5.6 18a1.8 1.8 0 0 0 1.6 2.6h9.6a1.8 1.8 0 0 0 1.6-2.6L13.5 9V3 M8 15h8',
+    analysis:'M4 4v16h16 M7.5 15.5l3.6-4.6 3 3L19 7.5',
+    creator:'M12 7v10 M7 12h10 M4.5 4.5h15v15h-15z'
+  };
+  const segs=[
+    {k:'tasks',   t:'RL tasks',     s:'what we sell first',     st:1},
+    {k:'grader',  t:'Grader',       s:'humans calibrate it',    st:2},
+    {k:'world',   t:'World model',  s:'predicts and guides',    st:2},
+    {k:'bench',   t:'Bench',        s:'the real experiment',    st:0},
+    {k:'analysis',t:'Analysis',     s:'what happened, and how', st:0},
+    {k:'creator', t:'Task creator', s:'writes the next tasks',  st:3}
+  ];
+  const fill={0:PAPER,1:ORANGE,2:TEAL,3:INK};
+  const defs=el('defs',{});
+  const mk=el('marker',{id:'arr2',viewBox:'0 0 10 10',refX:'7.5',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto'},defs);
+  el('path',{d:'M1.5 1.5L8.5 5L1.5 8.5',fill:'none',stroke:TEAL,'stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round'},mk);
+
+  const nodes=[];
+  segs.forEach((n,i)=>{
+    const c=-90+60*i, a1=c-29, a2=c+29;
+    const f=P,[o1x,o1y]=P(r2,a1),[o2x,o2y]=P(r2,a2-5),[tx,ty]=P(rm,a2+3),[i2x,i2y]=P(r1,a2-5),[i1x,i1y]=P(r1,a1),[nx,ny]=P(rm,a1+8);
+    const d=`M${o1x} ${o1y}A${r2} ${r2} 0 0 1 ${o2x} ${o2y}L${tx} ${ty}L${i2x} ${i2y}A${r1} ${r1} 0 0 0 ${i1x} ${i1y}L${nx} ${ny}Z`;
+    const lab=n.st===0;
+    const g=el('g',{class:'seg'});
+    el('path',{d,fill:fill[n.st],stroke:lab?INK:'none','stroke-width':lab?2.5:0,'stroke-linejoin':'round'},g);
+    const [mx,my]=P(rm-2,c-1);
+    const ig=el('g',{transform:`translate(${mx-21} ${my-21}) scale(1.75)`,fill:'none',stroke:lab?INK:PAPER,'stroke-width':'1.45','stroke-linecap':'round','stroke-linejoin':'round'},g);
+    el('path',{d:icons[n.k]},ig);
+    /* label outside the wheel */
+    const [lx,ly]=P(r2+26,c), co=Math.cos(rad(c));
+    let anchor='middle', X=lx, Y=ly;
+    if(co>.25){anchor='start';X=lx+4;} else if(co<-.25){anchor='end';X=lx-4;}
+    else if(Math.sin(rad(c))<0){Y=ly-14;} else {Y=ly+24;}
+    el('text',{x:X,y:Y+(anchor==='middle'?0:6),'text-anchor':anchor,class:'wt'}).textContent=n.t;
+    el('text',{x:X,y:Y+(anchor==='middle'?22:28),'text-anchor':anchor,class:'ws'}).textContent=n.s;
+    nodes.push(g);
+  });
+
+  /* centre: the point of the whole thing, plus the training arc */
+  const lines=['Every result','trains the','next model.'];
+  lines.forEach((t,i)=>{ el('text',{x:cx,y:cy-26+i*34,'text-anchor':'middle',class:'wc'}).textContent=t; });
+  const [ax,ay]=P(100,128),[wx,wy]=P(100,52);
+  el('path',{d:`M${ax} ${ay}A100 100 0 0 0 ${wx} ${wy}`,fill:'none',stroke:TEAL,'stroke-width':'1.9','stroke-dasharray':'2 6','stroke-linecap':'round','marker-end':'url(#arr2)'});
+  el('text',{x:cx,y:cy+66,'text-anchor':'middle',class:'tr'}).textContent='results become training data';
+
+  /* flow highlight: one segment lit at a time, clockwise */
+  if(reduce){ return; }
+  let k=0;
+  function lightUp(){ nodes.forEach((g,i)=>g.style.opacity = i===k ? 1 : .42); k=(k+1)%nodes.length; }
+  lightUp(); setInterval(lightUp,1100);
+})();
+
+/* ---------- the realistic helix: a lit, glossy 3D model that travels with the page ---------- */
+(function(){
+  const canvas=document.getElementById('gl');
+  if(!window.THREE){ canvas.remove(); return; }
+  let renderer;
+  try{ renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true}); }catch(e){ canvas.remove(); return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=.82;
+
+  const scene=new THREE.Scene();
+  const cam=new THREE.OrthographicCamera(-1,1,1,-1,-6000,6000); cam.position.z=1000;
+
+  /* a small studio built in code, baked into reflections so the surfaces look lit and glossy */
+  const pm=new THREE.PMREMGenerator(renderer), studio=new THREE.Scene();
+  studio.add(new THREE.Mesh(new THREE.SphereGeometry(60,32,16),new THREE.MeshBasicMaterial({color:0x5d6f6b,side:THREE.BackSide})));
+  const panel=(x,y,z,w,h,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(i,i,i),side:THREE.DoubleSide,toneMapped:false}));m.position.set(x,y,z);m.lookAt(0,0,0);studio.add(m);};
+  panel(-34,26,28,46,30,7); panel(38,8,-12,16,44,3.2); panel(0,48,0,56,22,5); panel(8,-34,30,44,10,1.2);
+  scene.environment=pm.fromScene(studio,0.02).texture;
+
+  const key=new THREE.DirectionalLight(0xffffff,1.1); key.position.set(-400,600,900); scene.add(key);
+  const rim=new THREE.DirectionalLight(0x9ff2e2,.9); rim.position.set(500,-200,-300); scene.add(rim);
+  const D=window.DNA_1BNA;
+  if(!D){ canvas.remove(); return; }
+  const g=new THREE.Group(); scene.add(g);
+
+  /* every atom of the real 1BNA dodecamer, repeated along its own screw axis (35 deg twist, 3.3 A rise per base pair) */
+  const COPIES=innerWidth<=900?7:12;
+  const C_STRAND=[new THREE.Color(0x0a6f61),new THREE.Color(0xe04e0e)];      /* backbone carbon: strand A teal, strand B orange */
+  const C_BASE=new THREE.Color(0xcfdbd7);                                    /* base carbon */
+  const C_EL={1:new THREE.Color(0x2644c0),2:new THREE.Color(0xc4241c),3:new THREE.Color(0xe09a00)};  /* N, O, P */
+  const RADIUS=[.64,.6,.57,.8];                                            /* C N O P, Angstrom */
+  const colorOf=a=>a[3]===0?(a[5]?C_STRAND[a[4]]:C_BASE):C_EL[a[3]];
+  const spheres=[], sticks=[];
+  const yOff=-(COPIES-1)*D.dY/2;
+  const place=(a,k)=>{const t=k*D.dTheta,c=Math.cos(t),sn=Math.sin(t);
+    return new THREE.Vector3(a[0]*c+a[2]*sn, a[1]+k*D.dY+yOff, -a[0]*sn+a[2]*c);};
+  const pos=[];
+  for(let k=0;k<COPIES;k++){
+    const P=D.atoms.map(a=>place(a,k)); pos.push(P);
+    D.atoms.forEach((a,i)=>spheres.push({p:P[i],r:RADIUS[a[3]],c:colorOf(a)}));
+    D.bonds.forEach(([i,j])=>{
+      const m=P[i].clone().add(P[j]).multiplyScalar(.5);
+      sticks.push({a:P[i],b:m,c:colorOf(D.atoms[i])}); sticks.push({a:P[j],b:m,c:colorOf(D.atoms[j])});
+    });
+  }
+  /* join copies: the dodecamer has no phosphate at its ends, so add one at each seam */
+  const link=(o3,o5)=>{ const m=o3.clone().add(o5).multiplyScalar(.5);
+    spheres.push({p:m,r:RADIUS[3],c:C_EL[3]});
+    sticks.push({a:o3,b:m,c:C_EL[2]}); sticks.push({a:o5,b:m,c:C_EL[2]}); };
+  for(let k=0;k<COPIES-1;k++){
+    link(pos[k][D.seams.A[0]], pos[k+1][D.seams.A[1]]);
+    link(pos[k+1][D.seams.B[0]], pos[k][D.seams.B[1]]);
+  }
+
+  const mat=new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:.02,roughness:.42,clearcoat:.55,clearcoatRoughness:.18,envMapIntensity:.42});
+  const m4=new THREE.Matrix4(), qI=new THREE.Quaternion(), sc=new THREE.Vector3(), Yv=new THREE.Vector3(0,1,0), qd=new THREE.Quaternion();
+  const sph=new THREE.InstancedMesh(new THREE.SphereGeometry(1,14,10),mat,spheres.length);
+  spheres.forEach((o,i)=>{ sc.setScalar(o.r); m4.compose(o.p,qI,sc); sph.setMatrixAt(i,m4); sph.setColorAt(i,o.c); });
+  const stk=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8,1,true),mat,sticks.length);
+  const dir=new THREE.Vector3(), mid=new THREE.Vector3();
+  sticks.forEach((o,i)=>{ dir.subVectors(o.b,o.a); const L=dir.length(); mid.addVectors(o.a,o.b).multiplyScalar(.5);
+    qd.setFromUnitVectors(Yv,dir.normalize()); sc.set(.27,L,.27); m4.compose(mid,qd,sc); stk.setMatrixAt(i,m4); stk.setColorAt(i,o.c); });
+  [sph,stk].forEach(m=>{ m.instanceMatrix.needsUpdate=true; m.instanceColor.needsUpdate=true; m.frustumCulled=false; g.add(m); });
+
+  let W,H;
+  function layout(){ W=innerWidth; H=innerHeight; renderer.setSize(W,H,false);
+    cam.left=-W/2; cam.right=W/2; cam.top=H/2; cam.bottom=-H/2; cam.updateProjectionMatrix(); }
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  let sm=scrollY, mx=0, pmx=0, last=0;
+  addEventListener('pointermove',e=>{ mx=e.clientX/innerWidth-.5; },{passive:true});
+  function frame(t){
+    const dt=Math.min(.05,((t-last)/1000)||.016); last=t;
+    /* frame-rate independent easing: the page scrolls instantly, the helix glides after it */
+    sm+=(scrollY-sm)*(reduce?1:1-Math.exp(-dt*6));
+    pmx+=(mx-pmx)*(reduce?1:1-Math.exp(-dt*3));
+    const small=W<=900;
+    const p=Math.min(1,sm/(H*.85)), e=p*p*(3-2*p);
+    const sHero=(small?Math.min(W*.07,30):Math.min(H*.13,W*.085))/10;
+    const sBg=(small?Math.min(W*.16,62):Math.min(H*.21,W*.13))/10;
+    const s=lerp(sHero,sBg,e);
+    const xHero=small?W-34:W*.82;
+    const a=sm/H*.75+.5;                                  /* slow weave across the whole page as you scroll */
+    const xBg=W*(.5+(small?.26:.31)*Math.sin(a));
+    g.scale.setScalar(s);
+    g.position.set(lerp(xHero,xBg,e)-W/2,0,0);
+    g.rotation.z=lerp(small?0:-.2,.34*Math.cos(a)+pmx*.12,e);
+    g.rotation.x=lerp(.18,.12*Math.sin(sm/H*.5),e);
+    g.rotation.y=sm*.0034+(reduce?0:t*.00028)+pmx*.5;
+    canvas.style.opacity=lerp(1,small?.14:.2,e).toFixed(3);   /* vivid in the hero, a soft background after */
+    renderer.render(scene,cam);
+    if(!reduce) requestAnimationFrame(frame);
+  }
+  addEventListener('resize',()=>{layout(); if(reduce) frame(0);});
+  addEventListener('scroll',()=>{ if(reduce) requestAnimationFrame(frame); },{passive:true});
+  layout(); if(reduce) frame(0); else requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
